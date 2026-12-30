@@ -1,0 +1,51 @@
+name: Update XvyraHub profile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/profile.yml
+      - scripts/generate_stats.py
+  schedule:
+    - cron: '17 0 * * *' # Daily, 08:17 Malaysia time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xvyrahub-profile-assets
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out profile assets
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate GitHub statistics
+        run: python3 scripts/generate_stats.py
+        env:
+          GITHUB_USER: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate contribution snake
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-snake.svg?palette=github-light&color_snake=#b62c44&color_dots=#ebedf0,#fbd3db,#eb9ca9,#d45a70,#a62d43
+            dist/github-snake-dark.svg?palette=github-dark&color_snake=#f4768a&color_dots=#21262d,#502632,#87374a,#be4b65,#f07289
+
+      - name: Publish generated SVGs
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: xvyrahub-profile-assets
+          build_dir: dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
